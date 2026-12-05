@@ -1,76 +1,125 @@
 
+import { createClient } from "@supabase/supabase-js";
+
 export async function POST(request: Request) {
   try {
-    const { text } = await request.json();
+    // Read and validate the input
+    const body = await request.json();
+    const originalText = body?.text;
 
-    if (!text || typeof text !== "string" || !text.trim()) {
+    if (typeof originalText !== "string" || !originalText.trim()) {
       return Response.json(
-        { error: "Please enter some text." },
+        { error: "Please enter some text to correct." },
         { status: 400 }
       );
     }
 
-    if (text.length > 20000) {
-      return Response.json(
-        { error: "Maximum 20,000 characters allowed." },
-        { status: 400 }
-      );
+    // Check Supabase environment variables
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseSecretKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !supabaseSecretKey) {
+      throw new Error("Supabase environment variables are missing.");
     }
 
-    const params = new URLSearchParams();
-    params.append("text", text);
-    params.append("language", "en-US");
+    // Send text to LanguageTool
+    const formData = new URLSearchParams();
+    formData.append("text", originalText);
+    formData.append("language", "en-US");
 
-    const response = await fetch(
+    const languageToolResponse = await fetch(
       "https://api.languagetool.org/v2/check",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
         },
-        body: params.toString(),
+        body: formData.toString(),
       }
     );
 
-    if (!response.ok) {
-      throw new Error("Grammar service unavailable.");
+    if (!languageToolResponse.ok) {
+      throw new Error(
+        `LanguageTool request failed: ${languageToolResponse.status}`
+      );
     }
 
-    const data = await response.json();
+    const languageToolText = await languageToolResponse.text();
 
-    let correctedText = text;
+    if (!languageToolText) {
+      throw new Error("LanguageTool returned an empty response.");
+    }
 
-    const matches = [...data.matches].sort(
-      (a: { offset: number }, b: { offset: number }) =>
-        b.offset - a.offset
+    let languageToolData;
+
+    try {
+      languageToolData = JSON.parse(languageToolText);
+    } catch {
+      throw new Error("LanguageTool returned an invalid response.");
+    }
+
+    const matches = Array.isArray(languageToolData.matches)
+      ? languageToolData.matches
+      : [];
+
+    // Apply corrections from the end to preserve character offsets
+    let correctedText = originalText;
+
+    const sortedMatches = [...matches].sort(
+      (a: any, b: any) => b.offset - a.offset
     );
 
-    for (const match of matches) {
-      if (!match.replacements || match.replacements.length === 0) {
-        continue;
+    for (const match of sortedMatches) {
+      const replacement = match.replacements?.[0]?.value;
+
+      if (
+        typeof replacement === "string" &&
+        Number.isInteger(match.offset) &&
+        Number.isInteger(match.length) &&
+        match.offset >= 0 &&
+        match.length >= 0
+      ) {
+        correctedText =
+          correctedText.substring(0, match.offset) +
+          replacement +
+          correctedText.substring(match.offset + match.length);
       }
+    }
 
-      const replacement = match.replacements[0].value;
+    // Save the correction in Supabase
+    const supabase = createClient(supabaseUrl, supabaseSecretKey);
 
-      correctedText =
-        correctedText.slice(0, match.offset) +
-        replacement +
-        correctedText.slice(match.offset + match.length);
+    const { data: savedRecord, error: databaseError } = await supabase
+      .from("grammar_history")
+      .insert({
+        original_text: originalText,
+        corrected_text: correctedText,
+        total_mistakes: matches.length,
+      })
+      .select()
+      .single();
+
+    if (databaseError) {
+      console.error("Supabase error:", databaseError.message);
+      throw new Error("Could not save the correction to Supabase.");
     }
 
     return Response.json({
+      success: true,
+      originalText,
       correctedText,
-      matches: data.matches,
-      totalMistakes: data.matches.length,
+      totalMistakes: matches.length,
+      matches,
+      savedRecord,
     });
-
   } catch (error) {
-    console.error(error);
+    console.error("Correction API error:", error);
 
-    return Response.json(
-      { error: "Unable to correct text. Please try again." },
-      { status: 500 }
-    );
+    const message =
+      error instanceof Error
+        ? error.message
+        : "An unexpected server error occurred.";
+
+    return Response.json({ error: message }, { status: 500 });
   }
 }
-
