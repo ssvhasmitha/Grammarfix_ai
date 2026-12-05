@@ -1,36 +1,106 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GrammarFix AI – Correct Grammar and Spelling
 
-## Getting Started
+## Project Overview
+GrammarFix AI is a web-based grammar and spelling correction application. It helps users identify and correct grammatical, spelling, and punctuation mistakes in their text.
 
-First, run the development server:
+## Technologies Used
+- Next.js
+- React.js
+- TypeScript
+- CSS
+- LanguageTool API
+- Git and GitHub
+- Vercel
 
-```bash
+## Project Development Process
+
+1. Created a Next.js project named GrammarFix AI.
+2. Set up the project structure.
+3. Designed a professional and responsive user interface.
+4. Created a text input section.
+5. Added a button to check grammar and spelling.
+6. Created a backend API using Next.js API routes.
+7. Integrated the LanguageTool API.
+8. Sent user-entered text to the backend.
+9. Connected the backend with the LanguageTool service.
+10. Retrieved grammar and spelling suggestions.
+11. Applied available corrections to the original text.
+12. Displayed the corrected text.
+13. Added a section to display detected mistakes.
+14. Added word and character counters.
+15. Implemented a copy button.
+16. Added a clear text option.
+17. Tested the application with different sentences.
+18. Improved the user interface.
+19. Prepared the project for deployment.
+
+## Main Features
+
+- Grammar correction
+- Spelling correction
+- Punctuation checking
+- Capitalization checking
+- Automatic text correction
+- Original and corrected text comparison
+- Word counter
+- Character counter
+- Copy corrected text
+- Clear text option
+- Responsive design
+
+## Project Structure
+
+grammarfix-ai/
+│
+├── app/
+│   ├── api/
+│   │   └── correct/
+│   │       └── route.ts
+│   │
+│   ├── page.tsx
+│   ├── layout.tsx
+│   └── globals.css
+│
+├── public/
+├── package.json
+└── README.md
+
+## How to Run the Project
+
+Install dependencies:
+
+npm install
+
+Start the development server:
+
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open the application:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## API Integration
 
-## Learn More
+The project uses the LanguageTool public API to identify grammar and spelling mistakes.
 
-To learn more about Next.js, take a look at the following resources:
+API Endpoint:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+https://api.languagetool.org/v2/check
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The backend sends the entered text to the API and receives correction suggestions.
 
-## Deploy on Vercel
+No API key is required for the current public API integration.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Future Enhancements
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- AI-powered sentence rewriting
+- Multiple language support
+- Tone improvement
+- Text summarization
+- User login and registration
+- Saved correction history
+- Advanced writing suggestions
+
+## Conclusion
+
+GrammarFix AI provides a simple and user-friendly platform for improving written communication. By integrating the LanguageTool API with Next.js, the application identifies common writing mistakes and helps users produce clearer and more accurate text.
